@@ -45,6 +45,12 @@ jobs:
           printf '%s\n' '${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
+      - name: Verify hybrid post-quantum SSH key exchange
+        run: |
+          ssh_log="$(ssh -vvv -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" true 2>&1)"
+          printf '%s\n' "$ssh_log" | grep -F 'kex: algorithm:'
+          printf '%s\n' "$ssh_log" | grep -Eq 'kex: algorithm: (mlkem768x25519-sha256|sntrup761x25519-sha512@openssh.com)$'
+
       - name: Copy deployment configuration
         run: |
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p ~/glance/config ~/glance/feeds'
